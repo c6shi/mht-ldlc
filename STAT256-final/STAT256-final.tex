@@ -1,0 +1,421 @@
+\documentclass[12pt]{article}
+
+\usepackage[margin = 1in]{geometry}
+\usepackage{amsmath, amsthm, amssymb, scrextend}
+\usepackage{enumitem}
+\usepackage{mathtools}
+\usepackage{url}
+\usepackage{mdframed}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{bm}
+\usepackage{dsfont}
+\usepackage{natbib}
+\usepackage[normalem]{ulem}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage[indent=15pt]{parskip}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\setlength{\parindent}{15pt}
+\usetikzlibrary{arrows.meta, calc}
+\newcommand{\npct}{\rule{0.6cm}{0.4pt}\,(\rule{0.4cm}{0.4pt}\%)}
+\newcommand{\nn}{\rule{0.6cm}{0.4pt}}
+\newcommand{\na}{---}
+
+\theoremstyle{definition} 
+\newtheorem{assumption}{Assumption}
+\newtheorem{theorem}{Theorem}
+
+\begin{document}
+\title{Impact of Menopausal Hormone Therapy Initiation on LDL Cholesterol Among the SWAN Cohort}
+\author{Candus Shi}
+\maketitle
+
+\begin{abstract}
+	This paper estimates the effect of menopausal hormone therapy (MHT) initiation on low density lipoprotein cholesterol (LDL-C) at the seventh visit of the Study of Women's Health Across the Nation (SWAN), using two causal estimands and comparing their identification assumptions. The first uses Kennedy's incremental propensity score interventions to estimate mean LDL-C when the odds of initiating MHT are multiplied by $\delta \in [0.5, 2]$ at every visit. The second fits a structural nested mean model (SNMM) by g-estimation to estimate the effect of initiation among women who initiated, with effect modification by menopausal stage and age. Mean LDL-C was about 122 mg/dl under no shift, and doubling rather than halving the odds of initiation lowered it by 1.3 mg/dl (95\% CI: $-2.1$, $-0.6$), a small effect because few women initiate at any one visit. Among women who initiated, the SNMM estimated that initiation lowered LDL-C by 5.3 mg/dl (95\% CI: $-7.7$, $-3.0$), with a larger reduction at older ages and no clear evidence that the reduction changed with time since initiation. The results rely on no unmeasured confounding and on data completed by carrying values forward.
+\end{abstract}
+
+\section{Introduction}
+
+Menopause is a part of the aging process that most women go through. It can largely be broken down into three stages: perimenopause (typically 3-7 years before menopause), menopause (clinically defined as no menstrual period for 12 months), and postmenopause (after 12 months of no menstruation). During this transition, many women may experience menopausal symptoms caused by a drop in hormone levels, specifically estrogen and progesterone. These include hot flashes, night sweats, vaginal dryness, mood changes, sleeping problems, memory problems, and more \citep{McCarthy_PerimenopauseWomansLife_2020}. 
+
+To alleviate these symptoms, doctors can prescribe MHTs—otherwise known as hormone replacement therapies (HRTs)—to replace the drop in hormones. In 1991, the Women's Health Initiative (WHI), funded by the National Heart, Lung and Blood Institute (NHLBI), was created to address research gaps in women's health (as many clinical studies excluded women) and in particular to understand the leading causes of death in older, postmenopausal women. One of the many trials they conducted were hormone therapy trials that studied the effects of hormone therapy on risk of cardiovascular disease, hip fractures, and breast cancer. Participants were randomized to an estrogen + progestin arm and a placebo, and the study began in 1993 with planned follow-up over 8-9 years until 2005. However, on July 9, 2002, the NHLBI announced that the trials had been prematurely stopped due to safety concerns. In particular, they found that the long-term use of estrogen + progestin treatment in healthy menopausal women had increased risk of breast cancer by 26\%, stroke by 41\% and heart attacks by 29\% \citep{Sibbald_USEstrogenProgestin_2002}. As such, this led to a nationwide scare over the safety and prolonged use of MHTs, and many women stopped their MHT medication. Since then, we have come to understand that this result was influenced by the recruitment of older women in the study. To this day, MHTs are still widely debated and more research has been conducted as a response to the 2002 announcement. 
+
+Given limitations with public data availability, in this project, I focus on one risk factor for cardiovascular disease, which is LDL-C (sometimes referred to as ``bad cholesterol"). The aim of this project is to assess the safety of MHTs on this specific outcome, more particularly the benefit or risk of MHTs on high cholesterol, as one biomarker for heart disease. Again, lowering cholesterol is not a primary reason for prescribing MHTs.
+
+Estrogen lowers LDL-C, and this is one of the best documented metabolic effects of MHT. A pooled analysis of 248 prospective studies of 42 regimens found that estrogen alone lowered LDL and total cholesterol and raised HDL cholesterol, that oral but not transdermal estrogen raised triglycerides, and that progestogens changed the HDL and triglyceride effects of estrogen but had little effect on the LDL-C reduction \citep{Godsland_EffectsPostmenopausalHormone_2001}. A more recent systematic review and meta-analysis likewise found that MHT lowered total and LDL cholesterol compared with placebo or no treatment, and that oral MHT raised triglycerides relative to transdermal MHT \citep{Nie_EffectsMenopauseHormone_2022}.
+
+Randomized trials show the same pattern. In the Postmenopausal Estrogen/Progestin Interventions (PEPI) trial, 875 healthy postmenopausal women aged 45 to 64 were randomized for 3 years, and every active regimen (conjugated equine estrogen alone, or combined with one of three progestin regimens) lowered LDL-C by 14.5 to 17.7 mg/dl relative to placebo \citep{Miller_EffectsEstrogenEstrogen_1995}. In the Kronos Early Estrogen Prevention Study (KEEPS), 727 women aged 42 to 58 who were within three years of menopause were randomized for 4 years to oral conjugated equine estrogen (0.45 mg/day), transdermal estradiol (50 $\mu$g/day), or placebo, with cyclic micronized progesterone in the active arms. Oral estrogen lowered LDL-C relative to placebo, the effect of transdermal estradiol was generally smaller, and neither changed the progression of carotid intima-media thickness \citep{Miller_KronosEarlyEstrogen_2019}. In the WHI hormone therapy trials, LDL-C fell by 13\% and HDL-C rose by 7\%, yet cardiovascular risk did not fall \citep{Howard_EstrogensCardiovascularDisease_2013}, which is a reminder that LDL-C is only one biomarker on the pathway to heart disease.
+
+Whether these effects depend on when therapy begins is known as the timing hypothesis. The WHI trials enrolled many women who were well past menopause, and a re-analysis that emulated the WHI trial using Nurses' Health Study data found that differences in time since menopause and length of follow-up could largely explain the gap between the observational and trial results for coronary heart disease (hazard ratio 0.84 within 10 years of menopause and 1.12 at 10 or more years, both with wide confidence intervals) \citep{Hernan_ObservationalStudiesAnalyzed_2008}. The Early versus Late Intervention Trial with Estradiol (ELITE) randomized women to estradiol or placebo according to time since menopause to compare vascular effects by timing \citep{Hodis_VascularEffectsEarly_2016}. This project looks at the same question for LDL-C, where timing could also matter through menopausal stage and age at initiation.
+
+SWAN gives a natural setting to study this question in midlife women. LDL-C rises across the menopausal transition in SWAN: adjusted mean LDL-C was 116 mg/dl in premenopause and 123 mg/dl in early postmenopause \citep{Derby_LipidChangesMenopause_2009}. Those analyses omitted visits at which women reported hormone therapy use in the previous year, so they describe the transition without MHT and do not address how starting MHT changes LDL-C in this cohort. Observational estimates of MHT effects are vulnerable to confounding by indication, since women with symptoms are more likely to start MHT, and to time-varying confounding by covariates that earlier MHT use can itself affect. This project estimates the effect of MHT initiation on LDL-C in SWAN with two causal methods designed for time-varying treatments and confounders.
+
+\section{Methods}
+
+\subsection{Data}
+
+SWAN is an observational multi-site longitudinal study conducted to understand women's health during perimenopause particularly among ethnic minority groups in the U.S. \citep{SWAN_2000}. They collected data on women via questionnaires, clinical measurements, and blood tests for seven cities in the U.S., with one ethnic minority group to sample at each site. White women were sampled at all sites. Data from 1997-2008 is publicly available without the site variable and specimen data \citep{ICPSR_SWAN}, though the study is still ongoing today. 
+
+The exposure is self-reported use of MHTs since the last visit. This is a binary indicator variable, and is aggregated over four types of MHTs: 1) combination estrogen/progestin, e.g. Premphase or Prempro, 2) estrogen pills, e.g. Premarin, Estrace, or Ogen, 3) estrogen by injection or patch, e.g. Estraderm, 4) progestin pills, e.g. Provera. Future directions could separate these routes of MHTs as literature supports heterogeneity among these different routes of medication. Note that the WHI 2002 announcement was only for the combination estrogen/progestin arm of their trial, while the estrogen only arm continued to run until 2004. 
+
+The outcome is estimated low density lipoprotein cholesterol (LDL-C) in milligrams per deciliter (mg/dl) at the final visit in which LDL-C was measured, which is visit 7. LDL-C was measured at all time points including baseline except for visit 2.
+
+The baseline covariates are age, race/ethnicity, and education. The time-varying covariates are LDL-C, menopause stage, height, weight, blood pressure, glucose levels, insulin use, vasomotor symptoms, smoking, physical activity, and lipid-lowering medication use at each visit. 
+
+To have consistent notation with \cite{Ding_FirstCourseCausal_2023}, let the time ordering of variables be denoted, 
+\[
+O = (X_0, Z_1, X_1, Z_2, X_2, \dots, Z_7, Y = X_7),
+\]
+where for $t = 1, \dots, 7$, we have that
+\begin{itemize}
+	\item $X_0$ are baseline covariates and the time-varying covariates specified above at baseline;
+	\item $Z_t$ is (time-varying) treatment at visit $t$ for $t = 1, \dots, 7$;
+	\item $X_t$ are (time-varying) covariates and outcome at visit $t$ for $t = 1, 3, \dots, 7$ and only covariates for $t = 2$ as lipids were not measured at that visit. 
+\end{itemize}
+Alternative notation is letting $X_t = (L_t, Y_t)$ where $L_t$ are the covariates and $Y_t$ is the outcome. Then, we have something like $O = (L_0, Y_0, Z_1, L_1, Y_1, Z_2, L_2, Z_3, L_3, Y_3, \dots, Z_7, L_7, Y_7)$ where missingness in $Y_2$ is explicit.
+
+Note that treatment $Z_t$ is an indicator to a question that asks ``Have you taken MHTs since the last visit?". Some covariates are also answers to questions that are indication of some event occurring since the last visit, while other covariates are lab measurements that occurred on that visit. Thus, it is necessary to have the treatment $Z_t$ before the covariates $X_t$ to obey the time ordering. However, there might be some reverse causation in that covariates like vasomotor symptoms and menopause stage can affect MHT initiation. For example, a woman might start experiencing vasomotor symptoms, go to the doctor and receive MHTs to relieve her vasomotor symptoms, then answer yes to both $Z_t$ and the vasomotor variable of $X_t$. I believe this is highly likely to occur in the dataset, but for simplicity, I group all of the time-varying covariates regardless of whether they are interval based questions that might have ambiguous causality direction in terms of the MHT question or whether they are truly covariates measured after treatment at time $t$. 
+
+For this study, I only include women who were not on any MHTs at baseline, had no missing covariates and LDL-C at baseline. This gave a sample size of $n = 2,360$ women. In the following subsections, I will cover each estimand and discuss whether their identification assumptions hold. 
+
+\subsection{Incremental Propensity Score Interventions}
+
+Under the potential outcome framework, an intervention or treatment regime must be specified. In this SWAN study project, there are $2^7$ permutations of binary $Z_1, \dots, Z_7$. Although naive, one can study the ATE of MHT initiation on LDL-C at visit 7 by setting control to be never on MHT (i.e. $(Z_1, \dots, Z_7) = (0, \dots, 0)$) vs on MHT (i.e. $(Z_1, \dots, Z_7) = (1, \dots, 1)$). However, such a static intervention may not be realistic and will violate the positivity assumption, a key assumption in causal inference identification results, especially with there be seven time points in this study. Thus, it is more fruitful to ask for causal effects under more realistic interventions such as dynamic or stochastic interventions which take into account history of a patient and randomness in observed treatment. One such stochastic intervention is the incremental propensity score intervention, coined by \cite{Kennedy_NonparametricCausalEffects_2019} who introduced these interventions and demonstrated how to identify and estimate effects under such interventions efficiently. Rather than setting treatment values explicitly, incremental intervention effects shift observed propensity scores which allows for the positivity assumption to be \textit{completely} unnecessary. I quickly review incremental propensity score interventions and the assumptions under which causal effects can be identified. 
+
+Recall that the observed propensity score at time $t$ is 
+\[
+\pi_t(h_t) = \mathbb P(Z_t = 1 \mid H_t = h_t).
+\]
+where $H_t$ is the history at time $t$, i.e. $H_t = (X_0, Z_k, X_k)^{t-1}_{k=1}$. 
+
+Under some user-specified increment $\delta \in (0, \infty)$, the intervention distribution is a function of the covariate history and parameterized by increment $\delta$ and observed propensity $\pi_t$: 
+\[
+q_t(h_t; \delta, \pi_t) = \frac{\delta \pi_t(h_t)}{\delta \pi_t(h_t) + 1 - \pi_t(h_t)}.
+\]
+
+This increment $\delta$ can be interpreted as an odds ratio, quantifying how the intervention changes the odds of receiving treatment. It can be shown that for $0<\pi_t < 1$, 
+\[
+\delta = \frac{q_t(h_t) / (1 - q_t(h_t))}{\pi_t(h_t) / (1 - \pi_t(h_t))} = \frac{\text{odds}_q(Z_t = 1 \mid H_t = h_t)}{\text{odds}_\pi(Z_t = 1 \mid H_t = h_t)}.
+\]
+
+The author proposes one area of future work for these interventions is to consider increments that can depend on time and covariate history, $\delta = \delta_t(h_t)$. I think the final goal of this project would be to estimate incremental effects under a covariate-dependent shift, e.g. one that takes into account menopausal stage and vasomotor symptoms to mimic clinician decision-making. Due to time constraints of this study, I will stick to fixed increments $\delta$. 
+
+Finally, the causal parameter of interest is the incremental effect, or the mean potential outcome under incremental shift $\delta$, $\psi(\delta) = \mathbf E[Y(Q(\delta))]$ where $Q$ is the stochastic intervention distribution.  
+
+In terms of this study, I choose to estimate the mean LDL-C incremental effect curve over increments $\delta$ from 0.5 to 2 (half the odds of receiving treatment to double the odds of receiving treatment). In practice, this will be 100 values of $\delta$ equally spaced on the log-scale from 0.5 to 2. 
+
+To identify $\psi(\delta)$ with observed data, two assumptions must be made:
+
+\begin{assumption}[Consistency]
+$Y = Y (\overline z_T) $ if $\overline Z_T = \overline z_T$.
+\end{assumption}
+
+\begin{assumption}[Exchangeability]
+$Z_t \perp Y (\overline z_T) \mid H_t$.
+\end{assumption}
+
+In this study, $T = 7$. Consistency holds in our study as because the way our treatment is defined, there are no other versions of treatment. Exchangeability is a little harder to justify because we can't observe the potential outcomes, and it is always possible that there are unobserved confounders of MHT and LDL-C. For example, one could argue that diet is a confounder: diet clearly affects levels of LDL-C in the blood, and people on a better diet might have less inflammation which reduces hormonal imbalances and symptoms, so be less likely to be on MHT CITE:), but current research hasn't claimed any real causal link. However, I have good reason to believe that the observed covariates are sufficient to satisfy exchangeability. CITE a bunch of sources.
+
+The following theorem is the formal identification result whose proof can be found in the Appendix of \cite{Kennedy_NonparametricCausalEffects_2019}. 
+
+\begin{theorem}
+Under Assumptions 1-2, and if $\delta \in \mathcal D = [\delta_\ell, \delta_u]$ for $0 < \delta_\ell \le \delta_u < \infty$, the incremental effect $\psi(\delta) = \mathbf E[Y(Q(\delta))]$ equals
+\[
+\psi(\delta) = \sum_{\overline z_T \in \mathcal Z^T} \int_{\mathcal X} \mu(h_T, z_T) \prod_{t=1}^T \frac{z_t \delta \pi_t(h_t) + (1 - z_t)(1 - \pi_t(h_t))}{\delta \pi_t(h_t) + 1 - \pi_t(h_t)} d\mathbb P(x_t \mid h_{t-1}, z_{t-1})
+\]
+where $\mathcal Z = \{0, 1\}$, $\mathcal X = \mathcal X_1 \times \dots \times \mathcal X_T$, and $\mu(h_T, z_T) = \mathbf E[Y \mid H_T = h_T, Z_T = z_T]$. 
+\end{theorem}
+
+To estimate $\psi(\delta)$, I use the proposed estimator in \cite{Kennedy_NonparametricCausalEffects_2019} which is a double machine learning (DML) estimator that uses sample splitting. It is better than simple estimators such as the Z-estimator (based on estimation equations) because it removes the empirical process conditions and better than the IPW estimator because the DML estimator is doubly robust to misspecification of propensity score (as long as outcome regression is correctly specified). 
+
+Pointwise confidence intervals can be computed by taking the empirical variance of the efficient influence function. Uniform confidence bands can be computed via multiplier bootstrap. I will calculate both as measures of uncertainty for the incremental effect curve $\psi(\delta)$, and please see \cite{Kennedy_NonparametricCausalEffects_2019} for theorems and details. 
+
+\subsection{Structural Nested Mean Models}
+
+The motivation to use incremental propensity score interventions in this study was to relax the positivity assumption especially in longitudinal studies with more time units. Another method that can relax the positivity assumption for longitudinal data are structural nested mean models (SNMM). One caveat is that incremental propensity score interventions can identify causal effects without needing positivity at all, but SNMM still require to some extent some positivity, albeit weakly. They are also different in the ways they relax the positivity assumption: incremental propensity score interventions focus on designing a different kind of intervention that is more realistic while SNMMs are another way to estimate longitudinal data when a time-varying covariate might be both a confounder and a collider on the causal pathway and so adjustment for these covariates are impossible in the usual setting. 
+
+SNMMs are a type of structural nested model (SNM) introduced by (CITE: Robins, 1986?) that models the mean of an outcome under some treatment or sequence of treatments. \cite{Vansteelandt_StructuralNestedModels_2014} review these models to make it more accessible to practitioners. I attempt to review the SNMM in the context of this study.
+
+An SNMM sequentially estimates the effect of treatment at time $t$ on all future ($t+1$ to $T$) mean outcomes under an intervention that sets all future treatments to 0. Since we will only consider the one end-of-study outcome, LDL-C at visit 7, and an identity link, the SNMM has the form
+\[
+\gamma^*_t(h_t, z_t; \psi^*) = \mathbf E[Y(\overline z_t, \overline 0) - Y(\overline z_{t-1}, 0, \overline 0) \mid H_t = h_t, Z_t = z_t]
+\]
+for $t = 1, \dots, 7$, where $\overline 0$ denotes no treatment at all remaining visits and $\overline z_{t-1}$ is the treatment history contained in $h_t$. This function, called the blip function, is the effect of the treatment decision at time $t$ among women with history $h_t$ who in fact received $z_t$, so it is $0$ by construction when $z_t = 0$. SNMMs also assume that under no treatment effect,
+\[
+\gamma_t^*(h_t, z_t; 0) = 0
+\]
+for all $h_t, z_t$, so that $\psi = 0$ encodes the null hypothesis of no treatment effect.
+
+In this study, I code treatment as absorbing: $Z_t = 1$ from the first visit at which a woman reports MHT use since the last visit and at every visit after that, regardless of what she reports later. All women are untreated at baseline by eligibility. Let $S \in \{1, \dots, 7, \infty\}$ be the visit at which a woman first initiates, with $S = \infty$ if she never initiates by visit 7. Then $\overline Z_T$ is completely determined by $S$, and the potential outcomes can be written as $Y(s)$, with $Y(\infty) = Y(\overline 0)$ the LDL-C at visit 7 had she never initiated. Because of this coding, the regime in the blip above, ``initiate at $t$ and then stop,'' does not exist. I therefore replace the contrast with initiating at $t$ versus never initiating, for women who are at risk of initiating at $t$, i.e. $I_t = \mathds{1}\{Z_{t-1} = 0\} = 1$:
+\[
+\gamma_t(h_t) = \mathbf E[Y(t) - Y(\infty) \mid H_t = h_t, I_t = 1, Z_t = 1].
+\]
+This is the mean change in LDL-C at visit 7 caused by starting MHT between visits $t-1$ and $t$, among women who had history $h_t$ and did start. Because $Z_t$ stays 1 after initiation, this effect includes any later discontinuation, so it is an intention-to-treat-like effect, which is relevant given how many women stopped MHT after the 2002 WHI announcement.
+
+I model the blip as linear in the time from initiation to the outcome and in effect modifiers,
+\[
+\gamma_t(h_t; \psi) = Z_t \, w_t^\top \psi, \qquad w_t = (1, d_t, V_{t-1}^\top)^\top, \qquad d_t = 7 - t,
+\]
+where $d_t$ is the number of (roughly annual) visits between initiation and the outcome, and $V_{t-1}$ contains menopausal stage and age at visit $t-1$. Then, $\psi = (\psi_0, \psi_1, \psi_2)^\top$, where 
+\begin{itemize}
+	\item $\psi_0$ is the effect of initiating in the last interval before visit 7 ($d_t = 0$) for a woman with $V_{t-1} = 0$;
+	\item $\psi_1$ is the change in effect for each additional year between initiation and visit 7
+	\item $\psi_2$ are the effect modifiers, so that $\psi_2$ shows whether the effect of initiation differs by menopausal stage and age.
+\end{itemize}
+This model is correct only if the true blip lies in this linear family, so it assumes correct model specification.
+
+Two assumptions are needed in addition to consistency (Assumption 1). The first is a sequential version of exchangeability that is implied by Assumption 2 but involves only the never-initiating potential outcome.
+
+\begin{assumption}[Sequential exchangeability]
+$Z_t \perp Y(\infty) \mid H_t, I_t = 1$ for $t = 1, \dots, 7$.
+\end{assumption}
+
+\begin{assumption}[Variation in treatment]
+$Z_t$ varies given $H_t$ among women at risk, so that $\pi_t(h_t) = \mathbb P(Z_t = 1 \mid H_t = h_t, I_t = 1)$ is neither 0 nor 1 for a meaningful share of women.
+\end{assumption}
+
+Assumption 4 is a weaker requirement than the positivity assumption for static regimes, because women with $\pi_t$ close to 0 or 1 contribute little to the estimating equation, as their residual $Z_t - \pi_t$ is close to zero.
+
+Assumption 1 holds for the same reason as before. Assumption 3 faces the same threat as Assumption 2, which is unmeasured confounding of MHT initiation and LDL-C, with vasomotor symptoms the strongest driver of initiation (CITE:). A feature of this study is that the history $H_t$ contains covariates only through visit $t-1$, so a woman whose symptoms start between visits $t-1$ and $t$ and who then initiates is not adjusted for those symptoms, which is the reverse causation concern raised in the Data subsection. Assumption 4 can be checked by looking at the estimated propensity scores in each interval, but initiation becomes rare at later visits (Table~\ref{tab:missingness}), so these checks matter most there. Finally, the model for the blip function must be correctly specified, which cannot be checked directly.
+
+To estimate $\psi$, we use g-estimation. Under the blip model, removing the effect of MHT from a woman's observed outcome leaves an outcome that initiation does not depend on. For a woman at risk at time $t$, who therefore has $S \ge t$, define the blipped-down outcome
+\[
+H_t(\psi) = Y - \sum_{j \ge t} Z_j \, w_j^\top \psi = Y - Q^\top \psi, \qquad Q = \begin{cases} w_S & S \le 7 \\ 0 & S = \infty. \end{cases}
+\]
+Since treatment starts only once, a woman who initiates has exactly one nonzero term in the sum, and $H_t(\psi)$ is her observed outcome minus her own blip. At the true $\psi^*$, $H_t(\psi^*)$ has the same conditional mean as $Y(\infty)$, so by Assumption 3 it is independent of $Z_t$ given $H_t$. The g-estimating equation of \cite{Vansteelandt_StructuralNestedModels_2014}, specialised to an absorbing treatment, sets the covariance between the treatment residual and the blipped-down outcome to zero:
+\[
+\sum_{i=1}^n \sum_{t=1}^7 I_{ti} \big(Z_{ti} - \hat\pi_{ti}\big) w_{ti} H_{ti}(\psi) = 0.
+\]
+Because $H_t(\psi)$ is linear in $\psi$, this has a closed-form solution
+\[
+\hat\psi = \Big[\sum_i \sum_t I_{ti} (Z_{ti} - \hat\pi_{ti}) w_{ti} Q_i^\top \Big]^{-1} \Big[\sum_i \sum_t I_{ti} (Z_{ti} - \hat\pi_{ti}) w_{ti} Y_i \Big],
+\]
+which is consistent if the blip model and the propensity model $\pi_t$ are correct. I fit $\pi_t$ by a regularized cross-fitted logistic regression at each visit of $Z_t$ on $H_t$ among women at risk. To protect against misspecification of $\pi_t$, \cite{Vansteelandt_StructuralNestedModels_2014} add a second nuisance model for the mean of the blipped-down outcome. Because $H_t(\psi)$ is linear in $\psi$, this amounts to two outcome regressions among women at risk, $m_Y(h_t) = \mathbf E[Y \mid H_t = h_t, I_t = 1]$ and $m_Q(h_t) = \mathbf E[Q \mid H_t = h_t, I_t = 1]$, and the estimator
+\[
+\hat\psi_{DR} = \Big[\sum_i \sum_t I_{ti} (Z_{ti} - \hat\pi_{ti}) w_{ti} (Q_i - \hat m_{Q,ti})^\top \Big]^{-1} \Big[\sum_i \sum_t I_{ti} (Z_{ti} - \hat\pi_{ti}) w_{ti} (Y_i - \hat m_{Y,ti}) \Big],
+\]
+which is consistent if the blip model is correct and either $\pi_t$ or the pair $(m_Y, m_Q)$ is correct. I use this doubly robust version as the estimator. Confidence intervals are computed using a cluser-robust sandwich variance estimate over women that re-fits every step, including the nuisance models and any imputation.
+
+The SNMM answers a different question from the incremental interventions. The incremental effect curve $\psi(\delta)$ describes the whole population when the odds of initiation are shifted at every visit, while the SNMM describes the effect of initiation among the women who initiated, with their actual timing and characteristics, and how it varies with time since initiation and menopausal stage. I summarize it as the average of $w_{S_i}^\top \hat\psi$ over women who initiated. 
+
+\subsection{Difference-in-differences}
+
+Unfortunately, due to time constraints, I will not write this section nor implement this estimation strategy. I think it would be interesting to see whether the WHI trial announcement affected MHT use before and after 2002, but whether the change in MHT use because of the trial announcement affected LDL-C levels is a bit of a stretch to me. I don't think the results from this method would really be comparable with the other two above due to this very specific setting under which the WHI trial affected LDL-C through MHT use. However, I think one endpoint I would like for my masters degree is to understand (and write a paper or something) about the many different methods I learned and comparing their identification assumptions, estimation strategies, for one particular application. To do so, I would need to really understand each method, which I am still in the process of doing :D
+
+\section{Results}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Baseline Variables of Study Participants}
+    \label{tab:baseline}
+  \begin{threeparttable}
+    \begin{tabular}{lccc}
+      \toprule
+      \textbf{Variable} & \textbf{Overall} & \textbf{Never Users} & \textbf{Any Users} \\
+      & $(N = 2,360)$ & $(n = 1,658)$ & $(n = 702)$ \\
+      \midrule
+      \textbf{Age (years)}, mean (SD) & 45.9 (2.7) & 45.6 (2.6) & 46.7 (2.7) \\
+      \addlinespace
+      \textbf{Height (cm)}, mean (SD) & 162.4 (6.7) & 162.2 (6.8) & 162.8 (6.5) \\
+      \addlinespace
+      \textbf{Weight (kg)}, mean (SD) & 73.9 (20.2) & 74.2 (20.5) & 73.3 (19.6) \\
+      \addlinespace
+      \textbf{Race/Ethnicity}, $n$ (\%) & & & \\
+      \quad Black/African American & 582 (24.7) & 440 (26.5) & 142 (20.2) \\
+      \quad Chinese/Chinese American & 194 (8.2) & 143 (8.6) & 51 (7.3) \\
+      \quad Japanese/Japanese American & 225 (9.5) & 165 (10.0) & 60 (8.5) \\
+      \quad Caucasian/White Non-Hispanic & 1207 (51.1) & 782 (47.2) & 425 (60.5) \\
+      \quad Hispanic & 152 (6.4) & 128 (7.7) & 24 (3.4) \\
+      \addlinespace
+      \textbf{Statin Use}, $n$ (\%) & 17 (0.7) & 11 (0.7) & 6 (0.9) \\
+      \addlinespace
+      \textbf{Insulin Use}, $n$ (\%) & 52 (2.2) & 37 (2.2) & 15 (2.1) \\
+      \addlinespace
+      \textbf{LDL-C (mg/dl)}, mean (SD) & 116.0 (30.6) & 115.6 (30.4) & 117.1 (31.1) \\
+      \addlinespace
+      \bottomrule
+    \end{tabular}
+    
+  \end{threeparttable}
+\end{table}
+
+As we can see from Table~\ref{tab:baseline}, baseline characteristics are quite similar across both the never users and any users group. 
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Observation and missingness by visit in the eligible cohort
+($N = 2,360$).}
+\label{tab:missingness}
+
+\textbf{(a) Missingness and censoring count}
+
+\medskip
+\begin{tabular}{lcccc}
+\toprule
+Visit
+ & \shortstack{In follow-up\\at visit ($n$)}
+ & \shortstack{Attended,\\LDL-C observed}
+ & \shortstack{Attended,\\LDL-C missing \& returned later}
+ & \shortstack{Lost to\\follow-up} \\
+\midrule
+0 & 2,360 & 2,360 (100\%) & \na & \na \\
+1 & 2,360 & 2,122 (89.9\%) & 176 (7.5\%) & 62 (2.6\%) \\
+2 & 2,298 & \na & 2,298 (100\%) & \na \\
+3 & 2,298 & 1,789 (77.9\%) & 321 (14.0\%) & 188 (8.2\%) \\
+4 & 2,110 & 1,764 (83.6\%) & 264 (12.5\%) & 82 (3.9\%)\\
+5 & 2,028 & 1,670 (82.3\%) & 226 (11.1\%) & 132 (6.5\%)\\
+6 & 1,896 & 1,604 (84.6\%) & 139 (7.3\%) & 153 (8.1\%)\\
+7 & 1,743 & 1,553 (89.1\%) & \na & 190 (10.9\%) \\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\textbf{(b) Initiation and missingness in treatment}
+
+\medskip
+\begin{tabular}{lcccccc}
+\toprule
+Visit
+ & \shortstack{MHT observed,\\ not yet initiated}
+ & \shortstack{MHT observed,\\ initiated by\\ this visit}
+ & \shortstack{\quad of which\\ newly initiated}
+ & \shortstack{MHT missing,\\ initiated earlier}
+ & \shortstack{MHT missing,\\ assumed not initiated} \\
+\midrule
+0 & 2,360 (100\%) & \na & \na & \na & \na \\
+1 & 2,208 (93.6\%) & 152 (6.4\%) & 152 & 0 (0.0\%) & 0 (0.0\%) \\
+2 & 1,891 (80.1\%) & 277 (11.7\%) & 143 & 18 (0.8\%) & 174 (7.4\%) \\
+3 & 1,723 (73.0\%) & 396 (16.8\%) & 131 & 30 (1.3\%) & 211 (8.9\%) \\
+4 & 1,598 (67.7\%) & 491 (20.8\%) & 107 & 42 (1.8\%) & 229 (9.7\%) \\
+5 & 1,493 (63.3\%) & 553 (23.4\%) & 80 & 60 (2.5\%) & 254 (10.8\%) \\
+6 & 1,322 (56.0\%) & 594 (25.2\%) & 60 & 79 (3.3\%) & 365 (15.5\%) \\
+7 & 1,276 (54.1\%) & 614 (26.0\%) & 29 & 88 (3.7\%) & 382 (16.2\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For simplicity, this study only focuses on LDL-C at visit 7, though we adjust for LDL-C measured at previous visits as time-varying covariates. However, we cannot ignore the fact that there is indeed some non-negligible women lost to follow up at every visit. As shown in Table~\ref{tab:missingness}, the number of eligible women at each visit drops from 2,360 at baseline to 1,743 by visit 7. There is also some missingness in the LDL-C variable at intermittent visits, e.g. a woman may not have undergone blood tests at their visit, and we know that missingness at visit 2 is deterministic. Furthermore, there was some missingness in the treatment variable, where MHT use was unknown. This is kind of problematic when we need to intervene on this variable at each visit as part of our estimation procedure. Additionally, we can see that many women never initiated MHTs for the entire duration of the study; around 54\% of all women at visit 7 never initiated MHTs. Considering the fact that we grouped all MHT types into a single indicator variable, though it might be interesting to only consider the estrogen-progestin treatment or estrogen only treatment to compare with the WHI study results, we may lack a lot of data support for these individual treatment regimens. 
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../ipsi_curve_plot.png}
+\caption{Incremental Effect Curve}
+\label{fig:curve}
+\end{figure}
+
+The incremental effect curve was estimated using a histogram-based gradient boosting regression tree model in \texttt{scikit-learn} with max iterations = 100, a learning rate = 0.05, max depth = 3, and minimum samples per leaf = 20. This was done with 5-fold cross-fitting, and Figure~\ref{fig:curve} shows the incremental effect curve with a pointwise 95\% confidence interval band and a uniform 95\% confidence interval band computed with 2,000 bootstrapped samples. 
+
+The dotted line at $\delta = 1$ is no shift in the odds of starting MHT at each visit, which shows that this DML estimator estimated LDL-C at visit 7 to be around 122 mg/dL. This is higher than optimal ($<100$ mg/dL), and it is also higher than the baseline average LDL-C which was 116 mg/dL (of course, this was just an empirical average), but this makes sense as women age. To read this plot, we can see that as the odds of starting MHT increase ($\delta \to 2$), the estimated mean LDL-C at visit 7 decreases, and as the odds of starting MHT decrease ($\delta \to 0.5$), the estimated mean LDL-C at visit 7 increases. However, we can see that the effects are not significantly different from each other, as the confidence intervals are quite wide.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SNMM blip coefficients and implied effects on LDL-C at visit 7 (mg/dl)}
+  \label{tab:snmm}
+  \begin{threeparttable}
+    \begin{tabular}{lcc}
+      \toprule
+      \textbf{Term} & \textbf{Estimate} & \textbf{SE} \\
+      \midrule
+      Intercept (early perimenopause, age 50, $d = 0$) & $-7.38$ & 4.21 \\
+      Years since initiation ($d$) & $-0.99$ & 0.68 \\
+      Age $-$ 50 & $-1.48$ & 0.49 \\
+      Late perimenopause & 4.09 & 3.32 \\
+      Postmenopause & 7.60 & 4.29 \\
+      Other/unknown status & 3.89 & 5.90 \\
+      \midrule
+      \textbf{Implied effect} & \textbf{Estimate} & \textbf{95\% CI} \\
+      \midrule
+      Average among initiators & $-5.34$ & ($-7.73$, $-2.96$) \\
+      Initiation at visit 4 & $-4.52$ & ($-6.87$, $-2.16$) \\
+      Initiation at visit 3 & $-5.50$ & ($-7.96$, $-3.05$) \\
+      \bottomrule
+    \end{tabular}
+    \begin{tablenotes}
+      \small
+      \item Negative values are reductions in LDL-C relative to never initiating. Effects are among women who initiated.
+    \end{tablenotes}
+  \end{threeparttable}
+\end{table}
+
+I fit the SNMM by doubly robust g-estimation also with 5-fold cross-fitting. Table~\ref{tab:snmm} reports the estimated blip coefficients and the effects they imply.
+
+Among women who initiated MHT, initiation lowered mean LDL-C at visit 7 by an estimated 5.3 mg/dl (95\% CI: $-7.7$, $-3.0$) relative to what their LDL-C would have been had they never initiated. Because treatment is coded as ever initiated, this estimate includes women who later stopped MHT, so it should be interpreted as the effect of starting MHT and not of staying on it. There was no clear evidence that the effect varied with time since initiation: the coefficient on years between initiation and visit 7 was $-0.99$ mg/dl per year (SE 0.68; 95\% CI: $-2.3$, $0.3$), suggesting at most a modest increase in the LDL-C reduction with longer time since initiation. The implied effects at three and four years since initiation (visit 4 and visit 3, respectively) were $-4.5$ (95\% CI: $-6.9$, $-2.2$) and $-5.5$ mg/dl (95\% CI: $-8.0$, $-3.1$).
+
+There was evidence that the effect differed by age at initiation, and weaker evidence that it differed by menopausal stage. Each additional year of age at initiation was associated with a further 1.5 mg/dl reduction in LDL-C (SE 0.5) within a menopausal stage. Relative to initiation in early perimenopause, initiation in postmenopause was associated with a smaller reduction ($+7.6$ mg/dl, SE 4.3; 95\% CI: $-0.8$, $16.0$), while the difference for late perimenopause ($+4.1$ mg/dl, SE 3.3) was imprecise. Because age and menopausal stage are strongly related, these coefficients should be interpreted together, not one at a time. For example, for initiation in the last interval before visit 7, the model implies a reduction of about 1.5 mg/dl for an early perimenopausal woman initiating at age 46 and about 7.2 mg/dl for a postmenopausal woman initiating at age 55. These effect modification results are exploratory, as I did not adjust for testing several coefficients.
+
+Finally, to check whether there was enough variation in treatment, I plotted the estimated propensity scores at every visit. As shown in Figure~\ref{fig:propensity_hist}, there is enough variation in treatment particularly early on, but as we progress to later visits, there is much less variation in propensity, e.g. in visit 6 and visit 7. Furthermore, all propensity scores were estimated below 0.5, which is why the x-axis only runs to 0.5. 
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../propensity_hist.png}
+\caption{Distribution of Estimated Propensity Scores Per Visit}
+\label{fig:propensity_hist}
+\end{figure}
+
+\section{Discussion}
+
+I estimated the effect of starting MHT on LDL-C at visit 7 in SWAN with two causal estimands. The incremental effect curve showed that mean LDL-C at visit 7 was lower the more the odds of initiation were increased. Mean LDL-C was about 122 mg/dl without a shift ($\delta = 1$), and the contrast between doubling and halving the odds of initiating at every visit was $-1.3$ mg/dl (95\% CI: $-2.1$, $-0.6$). The SNMM showed that among women who initiated, starting MHT lowered LDL-C at visit 7 by an estimated 5.3 mg/dl (95\% CI: $-7.7$, $-3.0$), with weaker evidence that the reduction depended on age and menopausal stage and no clear evidence that it depended on the time since initiation.
+
+The two estimates answer different questions, but they are consistent in size. Only a small share of women initiate in any one interval (the estimated propensity scores were mostly below 0.1), so even doubling the odds of initiation at every visit changes treatment for a minority of women, and the average LDL-C in the whole cohort moves much less than the effect among initiators. As a rough check, the observed visit-specific initiation rates imply that doubling the odds at every visit would raise the share of women who ever initiate by visit 7 from about 30\% to about 50\%. If the new initiators had the same effect as the observed initiators, this would change the cohort mean by about $0.2 \times (-5.3) \approx -1.1$ mg/dl, which is the same order of magnitude as the estimated contrast of $-0.75$ mg/dl between $\delta = 2$ and $\delta = 1$. The curve therefore says that a population-level shift in initiation has a small effect on average LDL-C, which is a statement about how many women change their treatment and not about how large the effect of MHT is in a woman's LDL-C who starts it.
+
+The pattern in the SNMM is also consistent with the literature on timing. The reduction was larger at older ages within a menopausal stage and smaller for initiation after menopause than in early perimenopause, but these results are exploratory and imprecise, and because age and menopausal stage are strongly related, I would not draw conclusions about either one alone. The coefficient on time since initiation suggested at most a modest growth in the reduction with duration ($-0.99$ mg/dl per year, 95\% CI: $-2.3$, $0.3$), but it is compatible with no change.
+
+There are quite a few limitation in this study. First, the causal interpretation depends on sequential exchangeability, which cannot be tested. The history $H_t$ in my implementation summarizes baseline covariates, covariates at visit $t-1$, and the most recent measured LDL-C, so it does not use the full history. Vasomotor symptoms are a main driver of initiation, and a woman whose symptoms begin between visits $t-1$ and $t$ and who then initiates is not adjusted for those symptoms. Diet and other behaviors that affect both LDL-C and the decision to use MHT are only partly measured. Second, the data were completed by carrying values forward. Of the 2,360 women, 807 (34\%) had no measured LDL-C at visit 7 and their outcome is their visit 6 value, and treatment was missing and assumed not initiated for up to 16\% of women at later visits. Kennedy's estimator assumes complete data, and carrying values forward is not a valid general method for missing data. It can attenuate or distort effects, and the direction of bias is not known. A complete-case analysis and a method for dropout such as the extension of the incremental interventions to dropout by Kim, Kennedy and Naimi (arXiv:1907.04004) are natural sensitivity analyses, as are multiple imputation and censoring weights. Third, the exposure is crude. It is self-reported, aggregates regimens, doses and routes that have different lipid effects \citep{Godsland_EffectsPostmenopausalHormone_2001, Nie_EffectsMenopauseHormone_2022}, includes progestin-only pills, and uses an absorbing definition, so the SNMM and the incremental intervention estimate effects of starting MHT and not of using it. The public-use data have no visit dates, so the timing of initiation within an interval and the interval between visits are approximate, and I could not use the date of the 2002 announcement. Fourth, the SNMM relies on a correctly specified linear blip function in the time since initiation and the modifiers. The incremental interventions only shift the odds by the same factor at every visit and within a range of 0.5 to 2, and cannot say what would happen under a clinically motivated rule, for example one that depends on symptoms and menopausal stage. Finally, LDL-C is only one biomarker. The WHI trials lowered LDL-C but did not lower cardiovascular risk \citep{Howard_EstrogensCardiovascularDisease_2013}, so these results should not be read as evidence about the safety or benefit of MHT for heart disease. SWAN was also restricted to women who were not using MHT at baseline, were aged 42 to 53 at baseline, and were enrolled in the late 1990s, so the findings may not apply to other populations.
+
+One strength of this study is that I used two complementary causal estimands in the same data, with cross-fitted machine learning and a transparent coding of treatment, and the incremental interventions do not need a positivity assumption, which is useful since initiation is rare at later visits.
+
+Some interesting future directions include implementing the visit-based difference-in-differences design around the July 2002 WHI announcement, which estimates the effect of the announcement on LDL-C through changes in MHT use. However, as noted in Section 2.4, the interpretation of such an analysis is a bit reaching and could be impossible as there might be other ways in which the announcement affected LDL-C, e.g. via stress, anxiety, diet changes, etc. 
+
+Furthermore, it would be nice to compare the estimates from above with published results from the KEEPS \citep{Miller_KronosEarlyEstrogen_2019} and PEPI \citep{Miller_EffectsEstrogenEstrogen_1995} randomized trials, after reweighting SWAN to resemble the trial populations. This would provide more evidence on this question with RCTs and observational studies. I think it would also be quite interesting to transport those RCT effects to the SWAN population. Since I don't have the individual level data for the RCTs, this is not possible at the moment. Additionally, it would be interesting to see the sensitivity in exposure definition by excluding the progestin only women from the exposure since I included all MHTs so that we had enough users. Moreover, I could see how estimates change over different imputation methods for LDL-C at visit 2.
+
+In SWAN, starting MHT was associated with a causal reduction of about 5 mg/dl in LDL-C at visit 7 among women who initiated, and shifting the odds of initiation across the whole cohort had a small but detectable effect on mean LDL-C. The size is closer to KEEPS than to PEPI or WHI, which is expected given discontinuation and a mixed exposure. These results depend on strong assumptions and on data completed by carrying values forward. Future work should repeat them with a method for dropout, separate estrogen regimens and routes, and compare them formally with the trials.
+
+\section*{Acknowledgements}
+AI disclosure: Portions of the literature review, SNMM methods section and the entirety of the estimation code (\texttt{03-increment-snmm.py}) were written by Claude Sonnet 5.5 with minor edits from CS. The rest of the paper and code was written entirely by CS. Code \& data can be found in the git repo: , and the data is sourced from ICPSR: \url{https://www.icpsr.umich.edu/sites/icpsr/view/collections/253}{}. 
+
+\bibliographystyle{apalike}
+\bibliography{STAT256-final}
+
+\end{document}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+  	font=\small,
+  	>={Stealth[length=2.2mm]},
+  	base/.style={draw, rounded corners=3pt, align=center, inner sep=5pt, line width=0.4pt},
+  	box/.style={base, fill=white, text width=4.8cm},
+	leaf/.style={base, fill=white, text width=2.6cm}
+	]
+	\node[box] (elig) at (0, 0) {\textbf{Eligible Cohort}\\ $n = 2,360$};
+    	\node[box] (ana) at (-3.6,-2.6) {\textbf{Increments and SNMM}\\ Eligible, $n = 2,360$};
+	\node[box] (did) at ( 3.6,-2.6) {\textbf{Difference-in-differences}\\ Both sides of 2002, $n = $};
+	
+	\node[leaf] (obs)   at (-5.3,-5.4) {\textbf{Observed}\\ LDL-C at visit 7\\ $n = 1,553$};
+	\node[leaf] (cens)  at (-1.9,-5.4) {\textbf{Censored}\\ No visit 7 LDL-C\\ $n = 807$};
+	\node[leaf] (prior) at ( 1.9,-5.4) {\textbf{Prior MHT users}\\ MHT at visit 4\\ $n = $};
+	\node[leaf] (non)   at ( 5.3,-5.4) {\textbf{Non-users}\\ No MHT at visit 4\\ $n = $};
+
+	\draw[->] (elig.south) -- ++(0,-0.7) -| (ana.north);
+	\draw[->] (elig.south) -- ++(0,-0.7) -| (did.north);
+
+	\draw[->] (ana.south) -- ++(0,-0.7) -| (obs.north);
+	\draw[->] (ana.south) -- ++(0,-0.7) -| (cens.north);
+	\draw[->] (did.south) -- ++(0,-0.7) -| (prior.north);
+	\draw[->] (did.south) -- ++(0,-0.7) -| (non.north);
+	
+  \end{tikzpicture}
+  \caption{Sample size}
+  \label{fig:workflow}
+\end{figure}
+
+
+This project estimates the effect of menopausal hormone therapy (MHT) initiation on mean low density lipoprotein cholesterol (LDL-C) in the Study of Women's Health Across the Nation (SWAN) cohort. This effect is quantified in terms of three different estimands: one based no incremental propensity score interventions, one based on a structural nested mean model (SNMM) and the last based on difference-in-differences. These estimates are also benchmarked against published randomized trials. 
+
+I use incremental propensity score interventions to shift the probability of being on an MHT or not across Visits 1, 3-7. Estimation is done via DML. Possibility for diff in diff with the 2002 announcement. 
+
+estimate how mean LDL cholesterol (LDL-C) at a later visit would change if the odds of starting hormone therapy (HT) in each interval were multiplied by $\delta$ among women not yet using it. The estimate is then benchmarked against published randomized trials. 
+
+I attempt to answer this question through a causal inference perspective by considering design and estimation carefully, so that we can quantify the true causal impact of MHTs on LDL-C and interpret it as a more robust result than standard association statistics. Further, I quantify this research question via three different estimands to explore how choice of estimand might affect results and conclusions. This study is a comparison of three different causal inference methods in a real world application. 
